@@ -38,7 +38,7 @@ cada aplicação.
 - `/patrimonio/` responde 404 nos vhosts do ControleBancario e do
   ControleRendaVariavel, sem chegar à aplicação. O contrato de patrimônio é
   máquina a máquina e o único consumidor, o Wealthfolio, lê pela rede Docker
-  interna `patrimonio-internal`. `tests/nginx_test.sh` prova a recusa com
+  interna `patrimonio-internal`. [O teste de nginx](../tests/nginx_test.sh) prova a recusa com
   pedidos de verdade, e o instalador confere o 404 em cada domínio que fecha a
   rota.
 - Os vhosts usam `listen ... ssl;` seguido de `http2 on;` (Nginx 1.25.1 ou

@@ -4,4 +4,5 @@
 -f .github/docker-compose.yml run --rm --no-deps nginx-test
 !docker run --rm --network none -v {raiz}:/repo:ro ubuntu:24.04 bash /repo/vps/tests/todas.sh
 !docker run --rm --network none -v {raiz}:/repo:ro -w /repo python:3-alpine python -m unittest vps/tests/status_test.py
-!py compartilhados/sincronizar.py
+# A montagem interna seleciona este checkout mesmo quando ele tem outro nome.
+!docker run --rm --network none -v {raiz}/..:/frota:ro -v {raiz}:/frota/_manutencao:ro -w /frota/_manutencao python:3-alpine python compartilhados/sincronizar.py

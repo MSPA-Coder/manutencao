@@ -1,11 +1,13 @@
-**Deploy (o que roda no VPS).** Só com o "sim", a cada vez. `~/deploy.sh <app>`
-no VPS1 leva o checkout ao `main`, monta a imagem no servidor, confere
-`/health` e volta sozinho se falhar; a volta não desfaz migração nem dado. O
-VPS só espelha o `main`: nada se edita lá. Imagem-base nova (correção do Debian
-ou do Python) só quando ele pedir: testa na máquina e depois
-`~/deploy.sh <app> --refresh`.
+**Deploy no VPS1.** Com autorização específica, `~/deploy.sh <app>` atualiza
+o checkout por fast-forward e verifica `/health`. Sites estáticos usam o checkout
+diretamente. Nos apps com contêineres, o script monta as imagens ou usa a imagem
+validada do Wealthfolio quando disponível. Se a nova versão falhar na sonda,
+o script tenta voltar à anterior. A reversão de código não desfaz migrações
+nem dados. Edite o código no repositório de origem. Em apps com imagem,
+valide as bases novas localmente antes de executar `--refresh` a pedido do
+mantenedor. A opção reconstrói a versão que já está no ar.
 
-**Dados de produção.** Mudança destrutiva, migração que transforma dado ou
-conversão começa por um dump novo, feito com `~/backup-db.sh --forcar` no VPS e
-conferido no catálogo do BackupRestore. Dump feito à mão não tem `.sha256` e
-reprova a sincronização.
+**Dados de produção.** Antes de mudança destrutiva, migração que transforma
+dados ou conversão, faça um dump novo com `~/backup-db.sh --forcar` no VPS e
+confira-o no catálogo do BackupRestore. O agente de sincronização exige o
+checksum produzido pelo procedimento oficial.

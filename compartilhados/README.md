@@ -1,16 +1,18 @@
 # Arquivos compartilhados entre repositórios
 
-Alguns arquivos são iguais, byte a byte, em vários repositórios. Até 02/11/2026
+O sincronizador compara o conteúdo dos arquivos depois de normalizar CRLF para LF. Até 02/11/2026
 eles eram mantidos iguais à mão: cada mudança virava uma edição e um commit em
 cada repositório, e uma cópia já tinha divergido. Agora cada um tem uma cópia
 canônica aqui, e `sincronizar.py` a leva aos demais.
 
 | Canônica | Cópias |
 |---|---|
-| `compartilhados/AGENTS-comum.md` | bloco "Regras comuns" dentro do `AGENTS.md` de treze repositórios, entre os marcadores `<!-- comum: ... -->` |
+| `compartilhados/AGENTS-comum.md` | bloco entre os marcadores `<!-- comum: ... -->` nos guias dos repositórios de `COM_BLOCO`, incluindo os simuladores locais |
 | `compartilhados/AGENTS-comum-vps.md` | fim do mesmo bloco, só no que o `deploy.sh` implanta (os quatro apps, o WealthfolioTeste, o VivaPasso e o VillaRica) e no `_manutencao`: deploy e dados de produção |
 | `docs/TESTES.md` | `docs/TESTES.md` em oito repositórios |
+| `docs/CONCEITOS_FINANCEIROS.md` | vocabulário do CB, CRV e WealthfolioTeste |
 | `docs/contratos/patrimonio-v4.schema.json` | CB, CRV e WealthfolioTeste (ver `docs/contratos/README.md`) |
+| `docs/contratos/crv-fechamento-1.schema.json` e `docs/contratos/exemplos/cb-snapshot-vinculo.json` | CB e CRV, com os destinos definidos em `COPIAS` |
 | `compartilhados/Dockerfile.browser` | os quatro apps (CB, CRV, ConfortoTermico, MegaSena) |
 | `compartilhados/provision-db-runtime.sh` | `scripts/` dos quatro apps |
 | `compartilhados/gerar_relatorio.py` | `docs/security-audit/` dos quatro apps |
@@ -20,14 +22,38 @@ A lista exata está no início de `sincronizar.py`.
 
 ## Como mudar um desses arquivos
 
-1. Mude a cópia canônica, aqui.
-2. `python compartilhados/sincronizar.py --aplicar` copia para os repositórios
-   irmãos (mesma pasta-mãe deste checkout).
-3. Em cada repositório alterado, valide como de costume e commite junto com a
-   mudança que motivou a cópia.
+Na raiz de `_manutencao`, execute a conferência pelo PowerShell. O contêiner
+usa a mesma imagem Python da suíte do projeto. A montagem somente leitura
+preserva a relação entre os checkouts que o sincronizador procura.
 
-`python compartilhados/sincronizar.py`, sem argumento, só confere e sai 1 se
-alguma cópia divergir. `--pular=Repo` deixa de fora um checkout ocupado.
+```powershell
+$frota = (Resolve-Path ..).Path
+$leitura = @('run', '--rm', '--network', 'none', '--mount',
+    "type=bind,source=$frota,target=/frota,readonly", '-w', '/frota/_manutencao')
+docker @leitura python:3-alpine python compartilhados/sincronizar.py
+```
+
+Saída 0 indica conformidade. Ao editar uma canônica, rode a conferência
+primeiro e leia os destinos marcados como diferentes. Antes de aplicar,
+confira o diff desses arquivos nos checkouts de destino: o sincronizador
+substitui cópias divergentes, inclusive se houver uma edição local. Monte
+com escrita apenas os checkouts que devem receber as cópias. Exemplo para uma
+alteração limitada ao contrato entre CB e CRV, na mesma sessão PowerShell:
+
+```powershell
+$destinos = 'ControleBancario', 'ControleRendaVariavel'
+$escrita = foreach ($nome in $destinos) {
+    '--mount'
+    "type=bind,source=$(Join-Path $frota $nome),target=/frota/$nome"
+}
+docker @leitura @escrita python:3-alpine python compartilhados/sincronizar.py --aplicar
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar as cópias' }
+docker @leitura python:3-alpine python compartilhados/sincronizar.py
+```
+
+Ajuste `$destinos` à lista da conferência. A mudança do bloco comum atinge
+também o próprio `_manutencao`. O argumento `--pular=Repo` exclui um checkout
+ocupado daquela execução. Revise o diff e valide cada projeto afetado.
 
 ## O que mais o script reprova (desde 03/11/2026)
 
@@ -53,7 +79,7 @@ O script agora barra a volta disso:
 
 | Lugar | Guarda |
 |---|---|
-| `~/.claude/CLAUDE.md` (fora do Git) | a máquina: shell, PATH, codificação, acesso ao VPS |
+| Instruções pessoais do cliente (por exemplo, `~/.codex/AGENTS.md` ou `~/.claude/CLAUDE.md`) | preferências da máquina e do mantenedor |
 | Bloco comum | o processo igual em todos: quando perguntar, ciclo, dados, dependências, testes |
 | Resto do `AGENTS.md` | o que é do repositório, nesta ordem: o sistema, "Validação", limites, armadilhas |
 | `docs/` | referência do assunto e ADRs; todo ADR abre com a linha `Estado:` |

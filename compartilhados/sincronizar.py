@@ -54,6 +54,10 @@ COM_QUALITY = COM_TESTES + ["WealthfolioTeste", MANUTENCAO.name]
 # canônica (relativa a este repositório) -> [(repositório, caminho lá)]
 COPIAS: dict[str, list[tuple[str, str]]] = {
     "docs/TESTES.md": [(r, "docs/TESTES.md") for r in COM_TESTES],
+    "docs/CONCEITOS_FINANCEIROS.md": [
+        (r, "docs/CONCEITOS_FINANCEIROS.md")
+        for r in ("ControleBancario", "ControleRendaVariavel", "WealthfolioTeste")
+    ],
     "docs/contratos/patrimonio-v4.schema.json": [
         ("ControleBancario", "tests/contrato/patrimonio-v4.schema.json"),
         ("ControleRendaVariavel", "tests/contrato/patrimonio-v4.schema.json"),

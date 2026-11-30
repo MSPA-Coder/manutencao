@@ -25,11 +25,12 @@ GitHub não deve deixar a CI vermelha a cada push.
 ### Como mudar o contrato
 
 1. Mude **este** arquivo.
-2. `python compartilhados/sincronizar.py --aplicar` copia para os três
-   repositórios acima; commite cada cópia junto com a mudança de código que a
-   motivou.
-3. Rode `python3 docs/contratos/verificar.py` aqui: confere JSON, LF, `$ref`s e as
-   seis definições.
+2. Siga o [procedimento de sincronização](../../compartilhados/README.md) para
+   copiar a canônica aos três repositórios. Entregue a cópia junto da alteração
+   que a motivou.
+3. A partir da raiz de `_manutencao`, rode no PowerShell
+   `docker run --rm --network none -v "${PWD}:/repo:ro" -w /repo python:3-alpine python docs/contratos/verificar.py`.
+   O verificador confere os arquivos canônicos dos contratos.
 
 Para o publicador, o schema funciona assim: **exige** os campos que ele emite
 hoje, com o tipo e o formato de hoje (valor monetário e quantidade como texto
@@ -70,6 +71,6 @@ cliente dele (`tests/test_contrato_com_o_cb.py`). Ids, instantes e a data do
 saldo são fixos; o resto é o que a rota respondeu.
 
 Para mudar o que o CB publica ao CRV: rode a suíte do CB, grave aqui o texto que
-o teste mostra entre `<<<EXEMPLO` e `EXEMPLO>>>`, rode
-`python compartilhados/sincronizar.py --aplicar` e depois a suíte do CRV. É ela
+o teste mostra entre `<<<EXEMPLO` e `EXEMPLO>>>`, sincronize as cópias conforme
+o procedimento acima e rode a suíte do CRV. É ela
 que diz se o leitor do CRV ainda entende a resposta.

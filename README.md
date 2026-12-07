@@ -92,8 +92,8 @@ produção sozinho**: não há timer que implante ou remonte apps. O
 os apps cujo `main` avançou, com um backup verificado antes (`sudo systemctl
 start atualizar-stacks.service`), mas só roda quando chamado.
 
-O deploy atualiza o checkout por fast-forward de `main`. VivaPasso e VillaRica
-servem o checkout estático e recusam `--refresh`. Nos apps com contêineres,
+O deploy atualiza o checkout por fast-forward de `main`. VivaPasso
+serve o checkout estático e recusa `--refresh`. Nos apps com contêineres
 o servidor monta as imagens a partir do código, exceto quando aceita uma
 imagem do Wealthfolio preparada para aquele commit. Um deploy
 comum monta **sem** `--pull`: as imagens-base continuam as que já estavam no

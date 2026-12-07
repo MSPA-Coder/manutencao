@@ -50,7 +50,6 @@ mkdir -p /etc/nginx/segredos
 senha_viva=$(openssl rand -hex 16)
 hash_viva=$(printf '%s\n' "$senha_viva" | openssl passwd -apr1 -stdin)
 printf 'ensaio:%s\n' "$hash_viva" >/etc/nginx/segredos/viva-passo.htpasswd
-: >/etc/nginx/segredos/villa-rica.htpasswd
 
 # Versão mínima do arquivo do certbot: só o suficiente para o `include` do
 # vhost resolver. As opções reais de TLS são responsabilidade do certbot no
@@ -268,24 +267,29 @@ if [ "$obtido" != 401 ]; then
 fi
 echo "# Viva Passo: /health estático responde 200 e o conteúdo pede credencial"
 
-# O Villa Rica segue o mesmo contrato de isolamento do conteúdo: a sonda é
-# pública para a operação, mas as páginas financeiras exigem credencial.
+# O Villa Rica deixou de ser estático (12/2026): é um app Flask com login
+# próprio na porta 5501. O vhost só encaminha; não há raiz, Basic Auth nem
+# arquivo de senha. O `POST /login` passa pela zona `login`. Sem aplicação
+# escutando no andaime, tudo o que segue para ela responde 502.
 villa_rica="$ANDAIME/sites/villa-rica.conf"
 [ -f "$villa_rica" ] || { echo "FALHOU: vhost villa-rica ausente." >&2; exit 1; }
-grep -Eq '^[[:space:]]*root[[:space:]]+/home/ubuntu/apps/villa-rica;' "$villa_rica" \
-    || { echo "FALHOU: villa-rica não aponta para o checkout declarado." >&2; exit 1; }
+if grep -Eq '^[[:space:]]*(root[[:space:]]+/home/ubuntu/|auth_basic)' "$villa_rica"; then
+    echo "FALHOU: villa-rica ainda serve o checkout ou tem Basic Auth; o login é do app." >&2
+    exit 1
+fi
+proxies_villa=$(grep -Ec '^[[:space:]]*proxy_pass[[:space:]]+http://127\.0\.0\.1:5501;' "$villa_rica" || true)
+[ "$proxies_villa" -ge 1 ] || { echo "FALHOU: villa-rica não encaminha para 127.0.0.1:5501." >&2; exit 1; }
+sed -n '/location ~ \^\/login/,/}/p' "$villa_rica" | grep -Eq '^[[:space:]]*limit_req[[:space:]]+zone=login[[:space:]]' \
+    || { echo "FALHOU: o /login do villa-rica não passa pela zona login." >&2; exit 1; }
 dominio_villa_rica=$(sed -n 's/^[[:space:]]*server_name[[:space:]]\{1,\}\([^;[:space:]]*\).*/\1/p' "$villa_rica" | head -n 1)
-obtido=$(codigo "$dominio_villa_rica" /health)
-if [ "$obtido" != 200 ]; then
-    echo "FALHOU: $dominio_villa_rica/health respondeu ${obtido:-nada}; esperado 200." >&2
-    exit 1
-fi
-obtido=$(codigo "$dominio_villa_rica" /)
-if [ "$obtido" != 401 ]; then
-    echo "FALHOU: $dominio_villa_rica/ respondeu ${obtido:-nada}; esperado 401 sem credencial." >&2
-    exit 1
-fi
-echo "# Villa Rica: /health estático responde 200 e o conteúdo pede credencial"
+for caminho in /health / /login /2026/contas /contas-villa-rica-2026.html; do
+    obtido=$(codigo "$dominio_villa_rica" "$caminho")
+    if [ "$obtido" != 502 ]; then
+        echo "FALHOU: $dominio_villa_rica$caminho respondeu ${obtido:-nada}; esperado 502 (proxy sem aplicação)." >&2
+        exit 1
+    fi
+done
+echo "# Villa Rica: proxy para o app na 5501, sem Basic Auth, /login na zona login"
 
 # ---------------------------------------------------------------------------
 # Sites estáticos: lista de permissão, cabeçalhos e limite de tentativas
@@ -300,15 +304,13 @@ echo "# Villa Rica: /health estático responde 200 e o conteúdo pede credencial
 # ---------------------------------------------------------------------------
 # Os arquivos precisam EXISTIR nas raízes: sem eles tudo daria 404 e a prova do
 # bloqueio não provaria nada (o contêiner do teste é descartável).
-for raiz in /home/ubuntu/apps/viva-passo /home/ubuntu/apps/villa-rica; do
-    mkdir -p "$raiz/assets/fonts" "$raiz/tests/browser" "$raiz/conferencia" "$raiz/.git"
+for raiz in /home/ubuntu/apps/viva-passo; do
+    mkdir -p "$raiz/assets/fonts" "$raiz/tests/browser" "$raiz/.git"
     for arq in AGENTS.md README.md PLANO_DE_READAPTACAO.md PLANO_SAUDE_CONDICIONAMENTO_8_SEMANAS.md \
                Dockerfile Dockerfile.browser compose.yaml .gitignore tests/browser/state.cjs \
-               conferencia/README.md .git/config index.html app.js styles.css anatomy.css \
-               tracking.css builder.css contas-villa-rica-2026.html \
-               sugestoes-convencao-regulamento-villa-rica.html assets/bicicleta-anatomia.png \
-               assets/fonts/dm-sans-latin.woff2 assets/fonts/fraunces-latin.woff2 assets/fonts/LEIAME.txt assets/guia.webp \
-               assets/brasao-villa-rica.jpg; do
+               .git/config index.html app.js styles.css anatomy.css \
+               tracking.css builder.css assets/bicicleta-anatomia.png \
+               assets/fonts/dm-sans-latin.woff2 assets/fonts/fraunces-latin.woff2 assets/fonts/LEIAME.txt assets/guia.webp; do
         echo x >"$raiz/$arq"
     done
 done
@@ -338,12 +340,6 @@ for caminho in / /assets/guia.webp /assets/fonts/dm-sans-latin.woff2 /assets/fon
 done
 echo "# Viva Passo: só os arquivos do site pedem credencial; o resto do checkout dá 404"
 
-esperar "$dominio_villa_rica" 404 /AGENTS.md /README.md /.gitignore /conferencia/README.md \
-    /conferencia/ //AGENTS.md /assets/
-esperar "$dominio_villa_rica" 401 / /contas-villa-rica-2026.html \
-    /sugestoes-convencao-regulamento-villa-rica.html /assets/brasao-villa-rica.jpg
-echo "# Villa Rica: só as duas páginas e assets/ pedem credencial; o resto dá 404"
-
 # Cabeçalhos de segurança: no `/health` (200) e no 401, que é o que a internet
 # vê. O `s_client -quiet` entrega a resposta inteira; só o cabeçalho
 # interessa.
@@ -354,7 +350,7 @@ cabecalhos() {
 }
 cabecalhos "$dominio_viva" / | grep -Fq "style-src 'self'; font-src 'self';" \
     || { echo "FALHOU: CSP do Viva Passo precisa permitir estilos e fontes locais."; exit 1; }
-for par in "$dominio_viva" "$dominio_villa_rica"; do
+for par in "$dominio_viva"; do
     for caminho in /health /; do
         resposta=$(cabecalhos "$par" "$caminho")
         for cab in 'X-Content-Type-Options: nosniff' 'Referrer-Policy: no-referrer' \
@@ -366,19 +362,19 @@ for par in "$dominio_viva" "$dominio_villa_rica"; do
         done
     done
 done
-echo "# Sites estáticos: cabeçalhos de segurança no 200 e no 401"
+echo "# Site estático: cabeçalhos de segurança no 200 e no 401"
 
 # Limite de tentativas na autenticação básica. A zona `basica` conta todo
 # pedido ao conteúdo, inclusive o 401; com burst de 120, o 121º em sequência
 # do mesmo endereço volta 429 e a abertura normal do site (dezenas de pedidos)
-# continua passando. Fica por último: a zona é compartilhada pelos dois sites.
+# continua passando. Fica por último: a zona é compartilhada pelos sites estáticos.
 limitado=0; passaram=0
 i=0
 while [ "$i" -lt 220 ]; do
     i=$((i + 1))
     # Um IP de loopback próprio começa com a cota inteira, independentemente das provas anteriores.
-    obtido=$(curl -ksS --interface 127.0.0.2 --noproxy '*' --resolve "$dominio_villa_rica:443:127.0.0.1" \
-        -o /dev/null -w '%{http_code}' "https://$dominio_villa_rica/")
+    obtido=$(curl -ksS --interface 127.0.0.2 --noproxy '*' --resolve "$dominio_viva:443:127.0.0.1" \
+        -o /dev/null -w '%{http_code}' "https://$dominio_viva/")
     case "$obtido" in
         429) limitado=$((limitado + 1)) ;;
         401) passaram=$((passaram + 1)) ;;
@@ -386,7 +382,7 @@ while [ "$i" -lt 220 ]; do
     esac
 done
 if [ "$limitado" -lt 1 ] || [ "$passaram" -lt 100 ]; then
-    echo "FALHOU: em 220 pedidos a $dominio_villa_rica/, $passaram passaram e $limitado deram 429; esperado >=100 e >=1." >&2
+    echo "FALHOU: em 220 pedidos a $dominio_viva/, $passaram passaram e $limitado deram 429; esperado >=100 e >=1." >&2
     exit 1
 fi
 echo "# Autenticação básica: $passaram pedidos passam (burst) e o excedente leva 429"

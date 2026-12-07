@@ -74,7 +74,7 @@ PADRAO_SAUDE=$PADRAO_OK
 # shellcheck disable=SC2034  # `PORTA` não é lida por este script -- a sonda de
 # saúde bate na URL pública, não em 127.0.0.1, de propósito. Ela fica aqui
 # porque este `case` é o único lugar do repositório onde a numeração da frota
-# (51/52/53/54/56/57) aparece ao lado do projeto correspondente, e essa
+# (51/52/53/54/55/56/57) aparece ao lado do projeto correspondente, e essa
 # correspondência já precisou ser consultada mais de uma vez. O portal (56xx)
 # saiu da frota em 19/10/2026: virou site estático, entregue a um cliente; a
 # faixa 56xx fica sem dono. O NetWorth, consolidador que lê o bancário e o renda, entrou em 17/09/2026 no 57xx
@@ -109,8 +109,9 @@ projeto_info() {
             DIR=viva-passo;             DOMINIO=viva-mspa.duckdns.org
             TIPO=static ;;
         villa-rica)
-            DIR=villa-rica;             DOMINIO=villa-rica.duckdns.org
-            TIPO=static ;;
+            # App Flask desde 12/2026 (antes, site estático com Basic Auth).
+            DIR=villa-rica;             ENVF=.env.vps;    PORTA=5501
+            DOMINIO=villa-rica.duckdns.org ;;
         *)  echo "Projeto desconhecido: $1" >&2
             echo "Use: bancario | conforto | megasena | renda | wealthfolio | viva-passo | villa-rica" >&2
             return 1 ;;

@@ -383,10 +383,11 @@ end_case 'site estático reverte checkout quando a sonda pública falha'
 begin_case
 SCENARIO=success
 run_deploy villa-rica
-assert_eq 0 "$EXIT_CODE" 'villa-rica (site estático) saudável deve sair zero'
-assert_eq "$NEW_SHA" "$(read_file "$CASE_TMP/state/villa-rica.commit")" 'villa-rica deve registrar SHA novo'
-assert_no_log 'docker' 'villa-rica não deve montar nem subir contêiner'
-end_case 'villa-rica é implantado como site estático, sem Docker'
+assert_eq 0 "$EXIT_CODE" 'villa-rica (app Compose) saudável deve sair zero'
+assert_eq "$NEW_SHA" "$(read_file "$CASE_TMP/head")" 'villa-rica deve ficar no commit novo'
+assert_log 'docker <compose> <--env-file> <.env.vps> <-f> <compose.yaml> <up> <-d> <--build>' 'villa-rica sobe pelo Compose com .env.vps'
+assert_no_log 'compose.patrimonio-internal.yaml' 'villa-rica não usa a rede do patrimônio'
+end_case 'villa-rica é implantado como app Compose (12/2026), não mais como site estático'
 
 begin_case
 SCENARIO=success
@@ -903,7 +904,7 @@ end_case 'apelido de host que não começa por github não é tratado como GitHu
 begin_case
 SCENARIO=success
 CI_MODO=vermelha
-run_deploy villa-rica
+run_deploy viva-passo
 assert_eq 0 "$EXIT_CODE" 'site estático com CI vermelha termina zero'
 assert_eq "$NEW_SHA" "$(read_file "$CASE_TMP/head")" 'site estático aplica o commit'
 assert_output 'VERMELHA' 'site estático também avisa a CI'

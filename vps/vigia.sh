@@ -349,9 +349,10 @@ campo_cron_casa() { # $1 = campo, $2 = valor, $3 = menor valor do campo
 # o banco de fusos) que já passou em `$2`, olhando até 8 dias para trás.
 # Sem saída se a expressão não tem cinco campos ou nada casou.
 ultimo_disparo_cron() {
-    local cmin chor cdom cmon cdow resto
-    read -r cmin chor cdom cmon cdow resto <<<"$1"
-    [ -n "$cdow" ] && [ -z "$resto" ] || return 0
+    local -a campos
+    read -r -a campos <<<"$1"
+    [ "${#campos[@]}" -eq 5 ] || return 0
+    local cmin=${campos[0]} chor=${campos[1]} cdom=${campos[2]} cmon=${campos[3]} cdow=${campos[4]}
     local base=$(( $2 / 3600 * 3600 )) h t hor dom mon dow m ok_dia
     for h in $(seq 0 192); do
         t=$(( base - h * 3600 ))

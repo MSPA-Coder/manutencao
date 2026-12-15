@@ -483,6 +483,12 @@ assert_sem_alerta 'TITULO=WEALTHFOLIO importação' 'cron ilegível: não dá pa
 end_case 'cron ilegível não alerta o batimento'
 
 begin_case
+wf_cron '2026-09-01T00:00:00Z' '0 9 * * * extra' '' '2026-10-10T16:00:00Z'
+roda
+assert_sem_alerta 'TITULO=WEALTHFOLIO importação' 'o sexto campo invalida o horário'
+end_case 'cron com campo extra não alerta o batimento'
+
+begin_case
 wf_cron '2026-09-01T00:00:00Z' '0 */3 * * *' '' '2026-10-10T16:00:00Z'
 roda --estado
 assert_saida "cron '0 */3 * * *' (há 62 min)" '--estado: último disparo 12:00 em Brasília (15:00Z), passo de 3 h'

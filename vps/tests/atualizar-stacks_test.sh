@@ -34,9 +34,6 @@ begin_case() {
     CASE_FAILED=0
     CASE_TMP="$SUITE_TMP/case-$TOTAL"
     CALL_LOG="$CASE_TMP/calls.log"
-    UPDATE_PROJECT=
-    BACKUP_FAIL=0
-    DEPLOY_FAIL=
     mkdir -p "$CASE_TMP/bin" "$CASE_TMP/apps" "$CASE_TMP/state"
     : >"$CALL_LOG"
     for dir in mega-sena conforto-termico controle-bancario controle-renda-variavel wealthfolio-teste; do
@@ -112,8 +109,7 @@ assert_no_log 'deploy' 'sem alterações não deve chamar deploy'
 end_case 'main sem avanço não faz backup nem deploy'
 
 begin_case
-UPDATE_PROJECT=controle-renda-variavel
-run_script
+UPDATE_PROJECT=controle-renda-variavel run_script
 assert_eq 0 "$EXIT_CODE" 'commits novos devem ser processados'
 assert_eq 1 "$(grep -c '^backup' "$CALL_LOG" || true)" 'deve validar um backup para o lote'
 assert_eq 5 "$(grep -c '^deploy' "$CALL_LOG" || true)" 'deve verificar os cinco apps em série'
@@ -125,9 +121,7 @@ assert_log 'deploy <wealthfolio>' 'Wealthfolio deve ser o último app'
 end_case 'commit novo exige backup e percorre os apps na ordem definida'
 
 begin_case
-UPDATE_PROJECT=mega-sena
-BACKUP_FAIL=1
-run_script
+UPDATE_PROJECT=mega-sena BACKUP_FAIL=1 run_script
 assert_eq 1 "$EXIT_CODE" 'backup inválido deve falhar'
 assert_no_log 'deploy' 'backup inválido deve impedir qualquer deploy'
 assert_log 'alerta <AUTO-DEPLOY ABORTADO: BACKUP FALHOU>' 'backup inválido deve alertar'
@@ -141,9 +135,7 @@ assert_eq 1 "$(grep -c '^backup' "$CALL_LOG" || true)" 'refresh deve validar um 
 end_case 'refresh semanal passa pelo backup e reconstrói todos os apps'
 
 begin_case
-UPDATE_PROJECT=mega-sena
-DEPLOY_FAIL=megasena
-run_script
+UPDATE_PROJECT=mega-sena DEPLOY_FAIL=megasena run_script
 assert_eq 1 "$EXIT_CODE" 'uma falha de deploy deve sair não zero'
 assert_eq 5 "$(grep -c '^deploy' "$CALL_LOG" || true)" 'falha de um app não deve pular os demais'
 assert_log 'alerta <AUTO-DEPLOY INCOMPLETO>' 'lote incompleto deve alertar'

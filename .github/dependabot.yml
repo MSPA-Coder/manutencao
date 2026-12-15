@@ -5,7 +5,7 @@
 version: 2
 updates:
   - package-ecosystem: docker-compose
-    directory: "/.github"
+    directory: "/ci"
     schedule:
       interval: weekly
       timezone: America/Sao_Paulo

@@ -30,7 +30,7 @@
 # subirem de versão, esta linha sobe junto, deliberadamente.
 #
 # Uso:
-#   docker compose -f .github/docker-compose.yml run --rm --no-deps nginx-test
+#   docker compose -f ci/docker-compose.yml run --rm --no-deps nginx-test
 
 set -eu
 
@@ -304,15 +304,14 @@ echo "# Villa Rica: proxy para o app na 5501, sem Basic Auth, /login na zona log
 # ---------------------------------------------------------------------------
 # Os arquivos precisam EXISTIR nas raízes: sem eles tudo daria 404 e a prova do
 # bloqueio não provaria nada (o contêiner do teste é descartável).
-for raiz in /home/ubuntu/apps/viva-passo; do
-    mkdir -p "$raiz/assets/fonts" "$raiz/tests/browser" "$raiz/.git"
-    for arq in AGENTS.md README.md PLANO_DE_READAPTACAO.md PLANO_SAUDE_CONDICIONAMENTO_8_SEMANAS.md \
-               Dockerfile Dockerfile.browser compose.yaml .gitignore tests/browser/state.cjs \
-               .git/config index.html app.js styles.css anatomy.css \
-               tracking.css builder.css assets/bicicleta-anatomia.png \
-               assets/fonts/dm-sans-latin.woff2 assets/fonts/fraunces-latin.woff2 assets/fonts/LEIAME.txt assets/guia.webp; do
-        echo x >"$raiz/$arq"
-    done
+raiz=/home/ubuntu/apps/viva-passo
+mkdir -p "$raiz/assets/fonts" "$raiz/tests/browser" "$raiz/.git"
+for arq in AGENTS.md README.md PLANO_DE_READAPTACAO.md PLANO_SAUDE_CONDICIONAMENTO_8_SEMANAS.md \
+           Dockerfile Dockerfile.browser compose.yaml .gitignore tests/browser/state.cjs \
+           .git/config index.html app.js styles.css anatomy.css \
+           tracking.css builder.css assets/bicicleta-anatomia.png \
+           assets/fonts/dm-sans-latin.woff2 assets/fonts/fraunces-latin.woff2 assets/fonts/LEIAME.txt assets/guia.webp; do
+    echo x >"$raiz/$arq"
 done
 
 esperar() { # <domínio> <código esperado> <caminho>...
@@ -350,16 +349,14 @@ cabecalhos() {
 }
 cabecalhos "$dominio_viva" / | grep -Fq "style-src 'self'; font-src 'self';" \
     || { echo "FALHOU: CSP do Viva Passo precisa permitir estilos e fontes locais."; exit 1; }
-for par in "$dominio_viva"; do
-    for caminho in /health /; do
-        resposta=$(cabecalhos "$par" "$caminho")
-        for cab in 'X-Content-Type-Options: nosniff' 'Referrer-Policy: no-referrer' \
-                   'X-Frame-Options: DENY' 'Permissions-Policy:' \
-                   "Content-Security-Policy: default-src 'self'" "frame-ancestors 'none'" \
-                   'Strict-Transport-Security:'; do
-            printf '%s\n' "$resposta" | grep -Fq -- "$cab" \
-                || { echo "FALHOU: $par$caminho sem o cabeçalho '$cab'." >&2; exit 1; }
-        done
+for caminho in /health /; do
+    resposta=$(cabecalhos "$dominio_viva" "$caminho")
+    for cab in 'X-Content-Type-Options: nosniff' 'Referrer-Policy: no-referrer' \
+               'X-Frame-Options: DENY' 'Permissions-Policy:' \
+               "Content-Security-Policy: default-src 'self'" "frame-ancestors 'none'" \
+               'Strict-Transport-Security:'; do
+        printf '%s\n' "$resposta" | grep -Fq -- "$cab" \
+            || { echo "FALHOU: $dominio_viva$caminho sem o cabeçalho '$cab'." >&2; exit 1; }
     done
 done
 echo "# Site estático: cabeçalhos de segurança no 200 e no 401"

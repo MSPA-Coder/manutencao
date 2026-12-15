@@ -95,6 +95,6 @@ script passar a depender do nome.
 
 Ficaram de fora, de propósito, arquivos com o mesmo nome e conteúdo parecido,
 mas diferenças legítimas: `.github/dependabot.yml` (`pip` no ConfortoTermico,
-`uv` nos outros), `.github/docker-compose.yml` (CI com ou sem testes de
+`uv` nos outros), `ci/docker-compose.yml` (CI com ou sem testes de
 navegador), os testes de segurança de cada app (cada um testa a integração do
 próprio app) e `docker/sandbox-postgres/Dockerfile`.

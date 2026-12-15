@@ -16,7 +16,7 @@ services:
   nginx-test:
     # O mirror ECR recusou dois jobs de main por limite de tráfego.
     # Mesma série oficial, sem mudar a configuração/teste ou o VPS.
-    image: nginx:1.28
+    image: nginx:1.31
     pull_policy: always
     entrypoint: ["sh", "/repo/vps/tests/nginx_test.sh"]
     network_mode: none

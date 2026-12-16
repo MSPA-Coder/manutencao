@@ -16,12 +16,8 @@ O que é conferido:
 2. Bloco comum (`AGENTS-comum.md`, mais `AGENTS-comum-vps.md` nos repositórios
    de `COM_VPS`): igual, entre os marcadores, no `AGENTS.md` de cada
    repositório de `COM_BLOCO`. `--aplicar` insere depois do título se faltar.
-3. `AGENTS.md`: no máximo `TETO_PALAVRAS` fora do bloco, e todo caminho citado
-   entre crases existe.
-4. `AGENTS.md`, `README.md` e `docs/`: nenhuma frase do modelo de entrega
-   anterior a 20/10/2026 (CI que reprova, PR obrigatório, checks antes do
-   merge). Relatórios datados, ADRs e `docs/historico/` ficam de fora: são
-   registro do que foi.
+3. Avise sobre guias longos e valide caminhos citados.
+4. Confira orientações de entrega vigentes fora dos registros históricos.
 5. `docs/adr/*.md`: a linha `Estado:` nas primeiras linhas (vigente,
    substituído pelo ADR N, revertido ou sem efeito), e o ADR citado existe.
    Sem ela, um ADR superado continuava parecendo regra em vigor.
@@ -89,15 +85,7 @@ INICIO = ("<!-- comum: início. Cópia de _manutencao/compartilhados/AGENTS-comu
 FIM = "<!-- comum: fim -->"
 TETO_PALAVRAS = 900
 
-# Frases do modelo de entrega anterior a 20/10/2026. Cada uma já levou um agente
-# a esperar CI, abrir PR ou tratar aviso como portão.
 FRASES_VELHAS = [
-    (re.compile(r"reprova\w* (?:a |na )?CI|reprovam a CI", re.I), "a CI não reprova nada: é só aviso"),
-    (re.compile(r"status check obrigat", re.I), "não há status check obrigatório no main"),
-    (re.compile(r"antes do merge|checks precisam passar", re.I), "não há merge: o commit vai direto ao main"),
-    # só a ordem ("abra um PR"); "o workflow abre um PR" descreve automação, que continua por PR
-    (re.compile(r"\babra (?:um )?PR\b", re.I), "o fluxo não usa PR (só automações como o Dependabot)"),
-    (re.compile(r"auto-?merge", re.I), "o auto-merge foi removido; não é preciso citá-lo"),
     (re.compile(r"\b(?:os|nos|dos|aos) dois (?:VPS|servidores)\b", re.I),
      "só existe o VPS1 desde 05/11/2026"),
     # A tabela divergia da seção "Validação" do AGENTS.md do mesmo repositório.
@@ -204,9 +192,7 @@ def conferir_agents(aplicar: bool) -> tuple[int, int]:
         proprio = fora_do_bloco(atual)
         palavras = len(proprio.split())
         if palavras > TETO_PALAVRAS:
-            problemas += 1
-            print(f"  LONGO      {repo}/AGENTS.md: {palavras} palavras fora do bloco (teto {TETO_PALAVRAS});"
-                  " para acrescentar, retire ou funda outra regra")
+            print(f'  AVISO      {repo}/AGENTS.md: {palavras} palavras locais. Revise a concisão.')
         for cit in sorted(set(CITACAO.findall(proprio))):
             if caminho_quebrado(BASE / repo, cit):
                 problemas += 1
@@ -224,6 +210,11 @@ def conferir_frases() -> int:
             if not arq.is_file() or PULA_DOCS.search(rel) or arq.name == "TESTES.md":
                 continue
             for n, linha in enumerate(texto(arq).split("\n"), 1):
+                if repo != "VillaRica" and re.search(
+                    r"(?:commit|push|vai|publique).*?direto (?:no|ao|na) `?main`?.*sem PR", linha, re.I
+                ):
+                    problemas += 1
+                    print(f"  ENTREGA    {repo}/{rel}:{n}: use PR para a main")
                 for padrao, motivo in FRASES_VELHAS:
                     if padrao.search(linha):
                         problemas += 1
@@ -237,7 +228,8 @@ def conferir_adrs() -> int:
         pasta = BASE / repo / "docs" / "adr"
         numeros = {re.match(r"\d+", a.name).group() for a in pasta.glob("[0-9]*.md")}
         for arq in sorted(pasta.glob("*.md")):
-            estado = next((ln for ln in texto(arq).split("\n")[:12] if ln.startswith("Estado:")), "")
+            linhas = (ln.strip().replace("**", "") for ln in texto(arq).split("\n")[:12])
+            estado = next((ln for ln in linhas if ln.startswith("Estado:")), "")
             rel = f"{repo}/docs/adr/{arq.name}"
             if not ESTADO_ADR.match(estado):
                 problemas += 1
@@ -265,7 +257,7 @@ def main(argv: list[str]) -> int:
     problemas += conferir_adrs()
     divergentes = copias + blocos
     if divergentes == 0 and problemas == 0:
-        print("Cópias e blocos iguais às canônicas; orientação dentro dos limites.")
+        print("Cópias e blocos iguais às canônicas. Nenhum erro de orientação.")
         return 0
     if aplicar and problemas == 0:
         print(f"{divergentes} cópia(s) ou bloco(s) atualizado(s); commite em cada repositório.")

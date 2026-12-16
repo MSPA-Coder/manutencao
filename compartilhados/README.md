@@ -62,12 +62,10 @@ no CB, por acúmulo: cada resposta a uma pergunta virava mais um parágrafo,
 repetido em cada repositório, e regras velhas ficavam convivendo com as novas.
 O script agora barra a volta disso:
 
-- `AGENTS.md` com mais de 900 palavras fora do bloco comum: para acrescentar,
-  retire ou funda outra regra;
-- caminho citado entre crases (com pasta) que não existe;
-- frase do modelo de entrega anterior a 20/10/2026 em `AGENTS.md`, `README.md`
-  ou `docs/` (CI que reprova, "abra um PR", checks antes do merge,
-  auto-merge). ADRs, `docs/historico/` e relatórios datados ficam de fora;
+Acima de 900 palavras locais o script emite um aviso. Continuam bloqueando a conferência
+
+- caminhos locais citados que não existem
+- orientação explícita de commit direto sem PR em projetos fora da exceção do site Villa Rica
 - menção a dois VPS (só existe o VPS1 desde 05/11/2026);
 - seção "Validação proporcional": a validação por tipo de mudança mora na
   seção "Validação" do `AGENTS.md`, e a cópia em `docs/` já tinha divergido

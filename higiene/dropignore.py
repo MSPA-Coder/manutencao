@@ -141,7 +141,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("raiz", type=Path)
     ap.add_argument("--aplicar", action="store_true", help="grava as marcas que faltam")
     ap.add_argument("--listar", action="store_true", help="mostra também os itens já marcados")
+    ap.add_argument("--simular", action="store_true", help="conta alvos sem ler nem gravar atributos NTFS")
     a = ap.parse_args(argv)
+    if not a.raiz.is_dir():
+        ap.error("raiz inexistente")
+    if a.simular:
+        if a.aplicar or a.listar:
+            ap.error("--simular deve ser usado sozinho")
+        print(f"{sum(1 for _ in varrer(a.raiz.resolve()))} alvos das regras")
+        return 0
     if os.name != "nt":
         print("O atributo do Dropbox usado aqui é um fluxo NTFS: rode no Windows.", file=sys.stderr)
         return 2

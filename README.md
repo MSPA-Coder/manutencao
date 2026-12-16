@@ -9,6 +9,8 @@ deliberado e separado: [`vps/instalar.sh`](vps/instalar.sh), executado no
 servidor a partir do clone local, entrega os artefatos declarados no inventário
 e confere o resultado.
 
+[`docs/PERSISTENCIA.md`](docs/PERSISTENCIA.md) registra as escolhas de banco,
+acesso a dados e critérios para rever as exceções da frota.
 [`docs/TESTES.md`](docs/TESTES.md) é o texto-base das diretrizes de teste.
 [`validacao/README.md`](validacao/README.md) descreve a medição reproduzível de
 cobertura dos projetos locais pelos seus serviços Docker de qualidade.

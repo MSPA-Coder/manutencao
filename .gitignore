@@ -23,3 +23,11 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Proteção local
+!.env.example
+!.env.*.example
+*.dump
+*.sqlite3
+*.sqlite3-*
+*.local.json

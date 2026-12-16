@@ -59,9 +59,13 @@ conferidas em 03/11/2026: o item ignorado fica sem o atributo `ReparsePoint`
    recriado, então rode `--aplicar` de novo antes de mover.
 
    ```powershell
-   py -3 .\higiene\dropignore.py C:\Dev\VSCodeProjects            # confere; sai 1 se faltar marca
-   py -3 .\higiene\dropignore.py C:\Dev\VSCodeProjects --aplicar  # grava o que falta
+   docker run --rm --network none -v "C:\Dev\VSCodeProjects:/frota:ro" python:3-alpine python /frota/_manutencao/higiene/dropignore.py /frota --simular
    ```
+
+   A simulação conta alvos e não grava marcas. Somente ao mover o código
+   para o Dropbox, em Windows com Python já disponível e autorizado para
+   essa operação NTFS, confira com `py -3 .\higiene\dropignore.py C:\Dev\VSCodeProjects`
+   e acrescente `--aplicar` para marcar. Nunca use a pasta de backups como raiz.
 
 2. **Regras nativas (`rules.dropboxignore` na raiz do Dropbox).** Valem para
    conteúdo novo, inclusive segredo criado depois dentro de pasta sincronizada.

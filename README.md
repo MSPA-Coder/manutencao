@@ -85,9 +85,7 @@ No VPS, a interface é:
 ~/deploy.sh --status
 ```
 
-Desde 20/10/2026 o fluxo é o do usuário: ele valida tudo na máquina, grava
-direto no `main` do GitHub e, quando quer, manda implantar. Por isso o deploy
-**só avisa o estado da CI do GitHub**, sem esperar nem bloquear (desde
+Valide localmente, abra um PR e aguarde a CI passar antes do merge. O site Villa Rica admite push direto com validação e acompanhamento da CI durante o desenvolvimento contínuo. O script de deploy **só avisa o estado da CI do GitHub**, sem esperar nem bloquear (desde
 11/11/2026 a linha aparece antes de aplicar o commit), e **nada muda em
 produção sozinho**: não há timer que implante ou remonte apps. O
 `atualizar-stacks.service` continua disponível para implantar de uma vez todos
